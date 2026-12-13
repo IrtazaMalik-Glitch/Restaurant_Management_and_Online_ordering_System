@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Environment variables (contain secrets - never commit these)
+.env
+.env.local
+
+# Build output
+dist/
+build/
+
+# Logs and OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Local MongoDB data created by "npm run dev"
+.mongo-data/

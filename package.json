@@ -1,0 +1,20 @@
+{
+  "name": "restaurant-management",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Runs the whole Restaurant Management system (database + backend + frontend) with one command",
+  "scripts": {
+    "postinstall": "node scripts/setup-env.js && npm install --prefix backend && npm install --prefix frontend",
+    "dev": "concurrently --kill-others --names DB,API,WEB --prefix-colors magenta,blue,green \"npm:db\" \"npm:server\" \"npm:client\"",
+    "start": "npm run dev",
+    "db": "node scripts/start-mongodb.js",
+    "server": "wait-on --timeout 300000 tcp:127.0.0.1:27017 && npm run dev --prefix backend",
+    "client": "wait-on --timeout 300000 http-get://127.0.0.1:5000/api && npm run dev --prefix frontend -- --open",
+    "seed": "npm run seed --prefix backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "mongodb-memory-server": "^12.0.0",
+    "wait-on": "^8.0.3"
+  }
+}
