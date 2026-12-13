@@ -12,7 +12,7 @@ const getCategories = async (req, res) => {
 const createCategory = async (req, res) => {
   const { name, description } = req.body;
 
-  if (!name || !name.trim()) {
+  if (typeof name !== "string" || !name.trim()) {
     return res.status(400).json({ message: "Category name is required" });
   }
 
@@ -24,7 +24,7 @@ const createCategory = async (req, res) => {
 const updateCategory = async (req, res) => {
   const { name, description } = req.body;
 
-  if (!name || !name.trim()) {
+  if (typeof name !== "string" || !name.trim()) {
     return res.status(400).json({ message: "Category name is required" });
   }
 

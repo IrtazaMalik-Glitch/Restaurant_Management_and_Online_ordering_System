@@ -3,10 +3,13 @@ const express = require("express");
 const { register, login, logout, getMe } = require("../controllers/authController");
 const { checkUser } = require("../middleware/authMiddleware");
 
-const router = express.Router();
+const rateLimit = require("../middleware/rateLimit");
 
-router.post("/register", register);
-router.post("/login", login);
+const router = express.Router();
+const authLimiter = rateLimit({ max: 20 });
+
+router.post("/register", authLimiter, register);
+router.post("/login", authLimiter, login);
 router.post("/logout", logout);
 router.get("/me", checkUser, getMe); // returns { user: null } for visitors
 

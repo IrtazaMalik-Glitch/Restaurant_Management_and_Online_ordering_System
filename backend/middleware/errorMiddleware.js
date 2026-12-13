@@ -11,8 +11,13 @@ const notFound = (req, res, next) => {
 const errorHandler = (err, req, res, next) => {
   console.error(err.message);
 
-  let statusCode = err.statusCode || 500;
+  let statusCode = err.statusCode || err.status || 500;
   let message = err.message || "Server error";
+
+  // Never leak internal error details to visitors in production
+  if (statusCode >= 500 && process.env.NODE_ENV === "production") {
+    message = "Server error";
+  }
 
   // Invalid MongoDB ObjectId, e.g. /api/foods/abc
   if (err.name === "CastError") {

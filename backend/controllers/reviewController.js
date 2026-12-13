@@ -10,6 +10,12 @@ const createReview = async (req, res) => {
   const { orderId, rating, comment } = req.body;
   const stars = Number(rating);
 
+  if (typeof orderId !== "string" || !mongoose.isValidObjectId(orderId)) {
+    return res.status(400).json({ message: "Invalid order" });
+  }
+  if (comment !== undefined && typeof comment !== "string") {
+    return res.status(400).json({ message: "Comment must be text" });
+  }
   // 1. Validate the input
   if (!Number.isInteger(stars) || stars < 1 || stars > 5) {
     return res.status(400).json({ message: "Please choose a rating from 1 to 5 stars" });

@@ -1,4 +1,5 @@
 // controllers/foodController.js
+const mongoose = require("mongoose");
 const Food = require("../models/Food");
 const Category = require("../models/Category");
 
@@ -12,8 +13,14 @@ const validateFood = async (body) => {
   if (!name || !description || !image || !category || price === undefined || price === "") {
     return "Name, description, price, image and category are required";
   }
+  if ([name, description, image, category].some((v) => typeof v !== "string")) {
+    return "Name, description, image and category must be text";
+  }
   if (isNaN(price) || Number(price) <= 0) {
     return "Price must be a positive number";
+  }
+  if (!mongoose.isValidObjectId(category)) {
+    return "Selected category does not exist";
   }
   const categoryExists = await Category.findById(category);
   if (!categoryExists) {
@@ -28,10 +35,10 @@ const getFoods = async (req, res) => {
   const { search, category, popular } = req.query;
   const filter = {};
 
-  if (search) {
+  if (typeof search === "string" && search) {
     filter.name = { $regex: escapeRegex(search), $options: "i" }; // "i" = case insensitive
   }
-  if (category) {
+  if (typeof category === "string" && mongoose.isValidObjectId(category)) {
     filter.category = category;
   }
   if (popular === "true") {

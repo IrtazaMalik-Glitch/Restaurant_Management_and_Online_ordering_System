@@ -50,6 +50,9 @@ const deleteUser = async (req, res) => {
 const updateProfile = async (req, res) => {
   const { name, phone, address, currentPassword, newPassword } = req.body;
 
+  if ([name, phone, address, currentPassword, newPassword].some((v) => v !== undefined && v !== null && typeof v !== "string")) {
+    return res.status(400).json({ message: "Invalid profile data" });
+  }
   if (!name || name.trim().length < 2) {
     return res.status(400).json({ message: "Name must be at least 2 characters" });
   }

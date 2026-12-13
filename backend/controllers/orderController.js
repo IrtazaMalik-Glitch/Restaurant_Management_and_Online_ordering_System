@@ -26,6 +26,12 @@ const createOrder = async (req, res) => {
   const { customerName, phone, address, instructions, paymentMethod, items } = req.body;
 
   // 1. Validate delivery information
+  if ([customerName, phone, address].some((v) => v !== undefined && typeof v !== "string")) {
+    return res.status(400).json({ message: "Name, phone and address must be text" });
+  }
+  if (instructions !== undefined && (typeof instructions !== "string" || instructions.length > 300)) {
+    return res.status(400).json({ message: "Instructions must be text of at most 300 characters" });
+  }
   if (!customerName || !phone || !address) {
     return res.status(400).json({ message: "Name, phone and address are required" });
   }
@@ -47,9 +53,12 @@ const createOrder = async (req, res) => {
   let subtotal = 0;
 
   for (const item of items) {
+    if (!item || typeof item !== "object") {
+      return res.status(400).json({ message: "Invalid item in cart" });
+    }
     const quantity = Number(item.quantity);
 
-    if (!mongoose.isValidObjectId(item.food)) {
+    if (typeof item.food !== "string" || !mongoose.isValidObjectId(item.food)) {
       return res.status(400).json({ message: "Invalid food item in cart" });
     }
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY_PER_ITEM) {
@@ -172,6 +181,10 @@ const updateOrder = async (req, res) => {
   }
 
   const oldStatus = order.orderStatus;
+  // Same status again: do nothing (stops "Confirm" from restarting the delivery timer)
+  if (oldStatus === orderStatus) {
+    return res.json({ message: "Order status updated", order });
+  }
   const now = new Date();
   order.orderStatus = orderStatus;
 

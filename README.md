@@ -258,6 +258,15 @@ Open http://localhost:5000/api in the browser to check it says `Restaurant API i
 
 > ⚠️ `npm run seed` **deletes** all existing categories, foods, users and orders before adding the sample data.
 
+### Running the automated tests
+
+```bash
+cd backend
+npm test
+```
+
+The tests start a temporary in-memory MongoDB (your real data is never touched) and check login, permissions, foods, orders, the delivery timer rules and reviews.
+
 ## 10. How to Run the Frontend (separately)
 
 Open a **second terminal** (keep the backend running):
