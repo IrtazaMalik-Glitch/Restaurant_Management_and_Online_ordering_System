@@ -18,6 +18,34 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
+  // The login cookie is shared by ALL tabs of the browser. If you log in as someone
+  // else in another tab, this tab would still show the old user. So every time you
+  // come back to this tab, we ask the server who is logged in now.
+  useEffect(() => {
+    const checkLoggedInUser = () => {
+      if (document.visibilityState !== "visible") return;
+      api
+        .get("/auth/me")
+        .then((res) => {
+          const current = res.data.user;
+          // Only update when the account really changed (avoids needless re-renders)
+          setUser((old) => {
+            const oldId = old ? old._id : null;
+            const newId = current ? current._id : null;
+            return oldId === newId && old?.role === current?.role ? old : current;
+          });
+        })
+        .catch(() => {}); // network problem: keep what we have
+    };
+
+    window.addEventListener("focus", checkLoggedInUser);
+    document.addEventListener("visibilitychange", checkLoggedInUser);
+    return () => {
+      window.removeEventListener("focus", checkLoggedInUser);
+      document.removeEventListener("visibilitychange", checkLoggedInUser);
+    };
+  }, []);
+
   const login = async (email, password) => {
     const res = await api.post("/auth/login", { email, password });
     setUser(res.data.user);

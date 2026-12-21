@@ -603,6 +603,7 @@ restaurant-management/
 | "Something went wrong. Please check that the server is running." | The backend stopped. Look at the `[API]` lines in the terminal for the reason. |
 | `Port 5000 is already in use` | Another program is using the port. Close it, or change `PORT` in `backend/.env` **and** the proxy target in `frontend/vite.config.js`. |
 | Browser does not open automatically | Open http://localhost:5173 yourself. |
+| "This order was placed by a different account..." when rating | The login is shared by **all tabs** of one browser. Logging in as admin in another tab changes the login of every tab. Use one account per browser (or a private window for the second account), then rate with the account that placed the order. |
 | `[email] Skipped ...` | Emails are off. Put your Gmail App Password in `EMAIL_PASS` (see 8b) and restart. |
 | `[email] Could not send ... Invalid login` / `535` | Wrong `EMAIL_USER` or App Password, or 2-Step Verification is off. Create a new App Password. |
 | Emails arrive in Spam | Normal for a new sender. Mark them as "Not spam". |

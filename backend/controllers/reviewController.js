@@ -30,7 +30,9 @@ const createReview = async (req, res) => {
     return res.status(404).json({ message: "Order not found" });
   }
   if (order.userId.toString() !== req.user._id.toString()) {
-    return res.status(403).json({ message: "You can only review your own orders" });
+    return res.status(403).json({
+      message: `This order was placed by a different account, but you are logged in as ${req.user.email}. Log out and log in with the account that placed the order, then rate it.`,
+    });
   }
   if (order.orderStatus !== "Delivered") {
     return res.status(400).json({ message: "You can review an order after it is delivered" });

@@ -151,7 +151,7 @@ function OrderDetails() {
           <ReviewCard review={{ ...review, userName: review.userName || user.name }} />
         </div>
       )}
-      {showRating && (
+      {showRating && !isAdmin && (
         <Modal onClose={() => setShowRating(false)}>
           <div className="modal-emoji">🍽️</div>
           <h2>Rate your order</h2>
