@@ -11,7 +11,7 @@ const {
   DELIVERY_TIME_MINUTES,
 } = require("../utils/constants");
 const { sendOrderEmail, sendNewOrderAlert } = require("../utils/sendEmail");
-const { sendOrderWhatsApp } = require("../utils/sendWhatsApp");
+const { sendOwnerWhatsApp, notifyCustomerWhatsApp } = require("../utils/sendWhatsApp");
 
 // Creates a readable, unique order ID like "ORD-20261212-483920"
 const generateOrderId = () => {
@@ -115,7 +115,8 @@ const createOrder = async (req, res) => {
   // 5. Emails (sent in the background, so the customer doesn't wait)
   sendOrderEmail(order, req.user.email, "placed"); // to the customer
   sendNewOrderAlert(order); // to the restaurant
-  sendOrderWhatsApp(order, "placed"); // WhatsApp message to the customer
+  sendOwnerWhatsApp(order); // WhatsApp message with the order details to the owner
+  notifyCustomerWhatsApp(order, "placed"); // optional message to the customer
 
   res.status(201).json({ message: "Order placed successfully", order });
 };
@@ -215,7 +216,7 @@ const updateOrder = async (req, res) => {
     const events = { Confirmed: "confirmed", Delivered: "delivered", Cancelled: "cancelled" };
     if (events[orderStatus]) {
       sendOrderEmail(order, order.userId.email, events[orderStatus]);
-      sendOrderWhatsApp(order, events[orderStatus]);
+      notifyCustomerWhatsApp(order, events[orderStatus]);
     }
   }
 

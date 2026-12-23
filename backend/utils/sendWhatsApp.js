@@ -1,11 +1,15 @@
 // utils/sendWhatsApp.js
-// Sends the order details to the customer on WhatsApp, using the Twilio WhatsApp API.
+// Sends WhatsApp messages with the Twilio WhatsApp API:
+//   1. NEW ORDER  -> to the restaurant OWNER (always, when Twilio is set up)
+//   2. status updates -> to the CUSTOMER (only if WHATSAPP_NOTIFY_CUSTOMER=true)
 //
 // Settings come from backend/.env:
 //   TWILIO_ACCOUNT_SID    your Twilio Account SID
 //   TWILIO_AUTH_TOKEN     your Twilio Auth Token
 //   TWILIO_WHATSAPP_FROM  the WhatsApp number that sends, e.g. whatsapp:+14155238886 (Twilio sandbox)
 //   DEFAULT_COUNTRY_CODE  used for numbers typed like 0328... (92 = Pakistan)
+//   RESTAURANT_WHATSAPP   the owner's WhatsApp number (default: the number on the Contact page)
+//   WHATSAPP_NOTIFY_CUSTOMER  "true" to also message the customer about their order
 //
 // If these are empty, WhatsApp messages are simply skipped (like emails),
 // so the website still works without them.
@@ -68,6 +72,28 @@ const buildOrderMessage = (order, event) => {
   ].join("\n");
 };
 
+// The message the OWNER receives when a customer places an order
+const buildOwnerMessage = (order) => {
+  const lines = order.items.map((item) => `• ${item.quantity} x ${item.name} – ${formatPrice(item.price * item.quantity)}`);
+  return [
+    `🔔 *New order – ${RESTAURANT_NAME}*`,
+    "",
+    `*Order ID:* ${order.orderId}`,
+    `*Customer:* ${order.customerName}`,
+    `*Phone:* ${order.phone}`,
+    `*Address:* ${order.address}`,
+    ...(order.instructions ? [`*Instructions:* ${order.instructions}`] : []),
+    "",
+    ...lines,
+    "",
+    `Subtotal: ${formatPrice(order.subtotal)}`,
+    `Delivery: ${order.deliveryFee === 0 ? "FREE" : formatPrice(order.deliveryFee)}`,
+    `*Total (Cash on Delivery): ${formatPrice(order.totalAmount)}*`,
+    "",
+    "Open Admin → Orders to confirm it.",
+  ].join("\n");
+};
+
 // Sends one WhatsApp message. It NEVER throws, so a failure can't break an order.
 const sendWhatsApp = async (to, body) => {
   const sid = process.env.TWILIO_ACCOUNT_SID;
@@ -119,4 +145,20 @@ const sendOrderWhatsApp = (order, event) => {
   return sendWhatsApp(to, buildOrderMessage(order, event));
 };
 
-module.exports = { sendOrderWhatsApp, sendWhatsApp, normalizePhone, buildOrderMessage };
+// Sends the NEW ORDER details to the restaurant owner's WhatsApp number.
+// The number comes from RESTAURANT_WHATSAPP in .env, or the Contact page number by default.
+const sendOwnerWhatsApp = (order) => {
+  const to = normalizePhone(process.env.RESTAURANT_WHATSAPP || RESTAURANT_PHONE);
+  if (!to) {
+    console.log("[whatsapp] Skipped: the owner's WhatsApp number is not valid");
+    return Promise.resolve(false);
+  }
+  return sendWhatsApp(to, buildOwnerMessage(order));
+};
+
+// Status messages to the CUSTOMER are optional (WHATSAPP_NOTIFY_CUSTOMER=true),
+// because in the Twilio sandbox every customer phone would have to join first.
+const notifyCustomerWhatsApp = (order, event) =>
+  process.env.WHATSAPP_NOTIFY_CUSTOMER === "true" ? sendOrderWhatsApp(order, event) : Promise.resolve(false);
+
+module.exports = { sendOrderWhatsApp, sendOwnerWhatsApp, notifyCustomerWhatsApp, sendWhatsApp, normalizePhone, buildOrderMessage, buildOwnerMessage };

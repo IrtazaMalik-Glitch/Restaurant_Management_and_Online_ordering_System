@@ -7,6 +7,7 @@ import api, { getErrorMessage } from "../services/api";
 import Message from "../components/Message";
 import PageHeader from "../components/PageHeader";
 import { formatPrice, getDeliveryFee } from "../utils/helpers";
+import { ownerWhatsappLink } from "../utils/whatsapp";
 
 function Checkout() {
   const { user } = useAuth();
@@ -41,15 +42,23 @@ function Checkout() {
     }
 
     setPlacing(true);
+
+    // Open the WhatsApp tab NOW (inside the click), because browsers block pop-ups
+    // that are opened later. We fill in the order message as soon as the order is saved.
+    const whatsappTab = window.open("", "_blank");
+
     try {
       // We only send food IDs and quantities. The server looks up the real prices.
       const res = await api.post("/orders", {
         ...formData,
         items: cartItems.map((item) => ({ food: item._id, quantity: item.quantity })),
       });
+      // Order saved: send the order details to the owner's WhatsApp (the customer presses Send)
+      if (whatsappTab) whatsappTab.location.href = ownerWhatsappLink(res.data.order);
       navigate("/order-success", { state: { order: res.data.order } });
       clearCart();
     } catch (err) {
+      if (whatsappTab) whatsappTab.close(); // the order failed, so no message
       setError(getErrorMessage(err));
       setPlacing(false);
     }

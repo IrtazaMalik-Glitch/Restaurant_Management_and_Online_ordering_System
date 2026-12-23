@@ -292,3 +292,8 @@ input[type="checkbox"], input[type="radio"] { width: auto; margin-right: 8px; ac
 /* WhatsApp button */
 .btn-whatsapp { background: #25d366; color: #ffffff; }
 .btn-whatsapp:hover { background: #1ebe5b; color: #ffffff; }
+
+/* "Send order on WhatsApp" box on the confirmation page */
+.whatsapp-box { background: #eafbf0; border: 1px solid #bfe9cf; border-radius: var(--radius); padding: 16px; margin: 18px 0; display: grid; gap: 10px; justify-items: center; }
+.whatsapp-box p { margin: 0; font-weight: 600; }
+.whatsapp-box small { color: var(--muted); }
