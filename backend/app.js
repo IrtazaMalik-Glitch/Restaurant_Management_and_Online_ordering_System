@@ -7,6 +7,11 @@ const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 const app = express();
 app.disable("x-powered-by");
 
+// When the site is online, requests pass through proxies (Vercel, then Render).
+// "trust proxy" makes req.ip the visitor's real address instead of the proxy's,
+// so the login rate limiter counts each visitor separately.
+if (process.env.NODE_ENV === "production") app.set("trust proxy", true);
+
 // ----- Middleware -----
 // Allow the React app to call this API and send cookies
 app.use(
