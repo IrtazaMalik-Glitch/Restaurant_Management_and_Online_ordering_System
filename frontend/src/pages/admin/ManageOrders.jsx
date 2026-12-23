@@ -11,6 +11,7 @@ import Message from "../../components/Message";
 import StatusBadge from "../../components/StatusBadge";
 import OrderProgress from "../../components/OrderProgress";
 import { ACTIVE_STATUSES, formatDate, formatPrice } from "../../utils/helpers";
+import { whatsappLink } from "../../utils/whatsapp";
 
 const REFRESH_SECONDS = 5;
 
@@ -172,7 +173,10 @@ function ManageOrders() {
                   <td>{formatPrice(order.totalAmount)}</td>
                   <td><StatusBadge status={order.orderStatus} /></td>
                   <td className="action-cell">{renderAction(order)}</td>
-                  <td><Link to={`/admin/orders/${order._id}`} className="btn btn-outline btn-sm">Details</Link></td>
+                  <td className="actions">
+                    <Link to={`/admin/orders/${order._id}`} className="btn btn-outline btn-sm">Details</Link>
+                    <a className="btn btn-whatsapp btn-sm" href={whatsappLink(order)} target="_blank" rel="noreferrer" title="Send the order details to the customer on WhatsApp">💬 WhatsApp</a>
+                  </td>
                 </tr>
               ))}
             </tbody>

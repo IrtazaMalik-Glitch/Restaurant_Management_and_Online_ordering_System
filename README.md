@@ -67,6 +67,7 @@ The frontend (React) talks to the backend (Express REST API), and the backend st
 - Cancel an order while it is still Pending
 - **Live tracking**: the order page updates by itself and shows a countdown ("Arriving in 1:23")
 - **Email notifications** when the order is placed, confirmed, delivered or cancelled
+- **WhatsApp messages** with the order details when the order is placed, confirmed, delivered or cancelled (needs a Twilio account, see 8d)
 - **Ratings & reviews**: when an order is delivered, a "Rate your order" pop-up opens. The customer gives 1–5 stars and a comment.
 - Reviews appear on the homepage, on each food's details page, and as star ratings on the food cards
 - View and update profile (name, phone, address, password)
@@ -83,6 +84,7 @@ The frontend (React) talks to the backend (Express REST API), and the backend st
 - **Reject** cancels a new order, and **Mark delivered now** finishes an order early
 - Any status can still be set by hand on the order details page
 - Email alert to the restaurant for every new order
+- **💬 Send on WhatsApp** button on every order (order desk and order details): opens WhatsApp with the customer’s chat and the order details already written. Works instantly, no setup.
 - **Reviews page**: see every rating and comment, filter by stars, delete unsuitable reviews. The dashboard shows the average customer rating.
 - View customers (with order count and delivered spend) and delete customer accounts
 
@@ -169,6 +171,9 @@ cp .env.example .env      # on Windows: copy .env.example .env
 | `EMAIL_USER` | Gmail address that sends the order emails (optional) | `yourname@gmail.com` |
 | `EMAIL_PASS` | Gmail **App Password** (16 letters). Leave empty to turn emails off. | `abcdefghijklmnop` |
 | `RESTAURANT_EMAIL` | Where "new order" alerts go (defaults to `EMAIL_USER`) | `yourname@gmail.com` |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Twilio login for automatic WhatsApp messages. Leave empty to turn them off. | `AC...` |
+| `TWILIO_WHATSAPP_FROM` | The WhatsApp number that sends (the Twilio sandbox number while testing) | `whatsapp:+14155238886` |
+| `DEFAULT_COUNTRY_CODE` | Used to convert numbers typed like `0328-5580982` | `92` |
 
 The frontend has one **optional** variable in `frontend/.env.example`: `VITE_API_URL`. Leave it empty during development.
 
@@ -209,6 +214,34 @@ In the terminal you will see lines like:
 If `EMAIL_PASS` is empty, emails are skipped and the terminal shows `[email] Skipped ...`. Everything else keeps working.
 
 > Tip: to receive the customer emails yourself, register a customer account on the website with your own email address.
+
+## 8d. WhatsApp Messages
+
+The customer gets the order details on WhatsApp (to the phone number typed at checkout) when the order is **placed, confirmed, delivered or cancelled**. The text includes the order ID, items, totals and delivery address.
+
+There are two ways to send, and you can use both:
+
+**A. One click by the admin (no setup).** On **Admin → Orders**, every order has a green **💬 WhatsApp** button (and the order details page has **Send on WhatsApp**). It opens WhatsApp with the customer’s chat and the message already written. The admin only presses Send. The message text matches the current order status.
+
+**B. Automatic messages (Twilio sandbox).** The server sends them by itself through the Twilio WhatsApp API:
+
+1. Create a free account at https://www.twilio.com and verify your phone.
+2. In the Twilio Console open **Messaging → Try it out → Send a WhatsApp message**. It shows the **sandbox number** and a **join code** such as `join happy-tiger`.
+3. On the customer’s phone, send that join message to the sandbox number on WhatsApp. **Every phone that should receive messages must do this once.**
+4. Copy your **Account SID** and **Auth Token** from the Console home page.
+5. Put them in `backend/.env`:
+   ```
+   TWILIO_ACCOUNT_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   TWILIO_AUTH_TOKEN=your_auth_token
+   TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
+   DEFAULT_COUNTRY_CODE=92
+   ```
+   (Use the sandbox number shown in your own Console.)
+6. Restart the project with `npm run dev`. In the terminal you will see `[whatsapp] Sent to +92...`.
+
+**Limits of the Twilio sandbox (from Twilio’s documentation):** only phones that joined your sandbox can receive messages, a join expires after 3 days, and free-form text like ours is only allowed during the customer-service window that starts when the phone messages the sandbox. To message real customers at any time, you need a WhatsApp Business sender with **approved message templates**.
+
+If Twilio is not configured, WhatsApp messages are skipped and everything else works. A failed message never breaks an order.
 
 ## 8c. How the Delivery Timer Works
 
@@ -491,6 +524,7 @@ restaurant-management/
 │   │   ├── constants.js           # statuses, delivery fee, delivery time
 │   │   ├── generateToken.js       # creates JWT + HTTP-only cookie
 │   │   ├── sendEmail.js           # order emails (Nodemailer)
+│   │   ├── sendWhatsApp.js        # WhatsApp messages (Twilio API)
 │   │   ├── orderAutoUpdater.js    # moves confirmed orders to Delivered over time
 │   │   └── updateFoodRatings.js   # recalculates each food's average rating
 │   ├── seed.js                    # sample data
@@ -518,6 +552,7 @@ restaurant-management/
 │   │   │   └── api.js             # Axios instance
 │   │   ├── utils/
 │   │   │   ├── helpers.js         # price formatting, delivery fee, dates, countdown
+│   │   │   ├── whatsapp.js        # admin "Send on WhatsApp" link and message
 │   │   │   └── restaurantInfo.js  # restaurant phone, email, address (one place)
 │   │   ├── App.jsx                # all routes
 │   │   ├── main.jsx               # React entry point
@@ -604,6 +639,8 @@ restaurant-management/
 | `Port 5000 is already in use` | Another program is using the port. Close it, or change `PORT` in `backend/.env` **and** the proxy target in `frontend/vite.config.js`. |
 | Browser does not open automatically | Open http://localhost:5173 yourself. |
 | "This order was placed by a different account..." when rating | The login is shared by **all tabs** of one browser. Logging in as admin in another tab changes the login of every tab. Use one account per browser (or a private window for the second account), then rate with the account that placed the order. |
+| `[whatsapp] Skipped ... (TWILIO_* settings not set)` | Automatic WhatsApp is off. Use the admin’s **💬 WhatsApp** button, or set up Twilio (see 8d). |
+| `[whatsapp] Twilio refused the message ...` | The phone has not joined the sandbox (or the join expired), or the Account SID / Auth Token is wrong. |
 | `[email] Skipped ...` | Emails are off. Put your Gmail App Password in `EMAIL_PASS` (see 8b) and restart. |
 | `[email] Could not send ... Invalid login` / `535` | Wrong `EMAIL_USER` or App Password, or 2-Step Verification is off. Create a new App Password. |
 | Emails arrive in Spam | Normal for a new sender. Mark them as "Not spam". |

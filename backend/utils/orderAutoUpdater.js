@@ -8,6 +8,7 @@
 // based on how much time has passed since they were confirmed.
 const Order = require("../models/Order");
 const { sendOrderEmail } = require("./sendEmail");
+const { sendOrderWhatsApp } = require("./sendWhatsApp");
 
 const CHECK_EVERY_SECONDS = 3;
 
@@ -44,6 +45,7 @@ const updateRunningOrders = async () => {
       order.deliveredAt = now;
       order.autoProgress = false; // finished
       if (order.userId) sendOrderEmail(order, order.userId.email, "delivered");
+      sendOrderWhatsApp(order, "delivered");
     }
     await order.save();
     console.log(`[orders] ${order.orderId} is now "${newStatus}"`);

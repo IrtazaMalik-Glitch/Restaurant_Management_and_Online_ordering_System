@@ -13,6 +13,7 @@ import Loader from "../../components/Loader";
 import Message from "../../components/Message";
 import StatusBadge from "../../components/StatusBadge";
 import OrderProgress from "../../components/OrderProgress";
+import { whatsappLink } from "../../utils/whatsapp";
 import Modal from "../../components/Modal";
 import ReviewForm from "../../components/ReviewForm";
 import ReviewCard from "../../components/ReviewCard";
@@ -178,6 +179,9 @@ function OrderDetails() {
           {ACTIVE_STATUSES.includes(order.orderStatus) && (
             <button className="btn btn-success" onClick={() => changeStatus("Delivered")}>Mark Delivered Now</button>
           )}
+          <a className="btn btn-whatsapp" href={whatsappLink(order)} target="_blank" rel="noreferrer">
+            💬 Send on WhatsApp
+          </a>
           <label>Or set status: </label>
           <select value={order.orderStatus} onChange={(e) => changeStatus(e.target.value)}>
             {ORDER_STATUSES.map((s) => (
